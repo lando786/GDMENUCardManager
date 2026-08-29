@@ -2,8 +2,7 @@
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
-using MessageBox.Avalonia;
-using MessageBox.Avalonia.Models;
+using Avalonia.Platform.Storage;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -19,7 +18,7 @@ using System.Configuration;
 
 namespace GDMENUCardManager
 {
-    public class MainWindow : Window, INotifyPropertyChanged
+    public partial class MainWindow : Window, INotifyPropertyChanged
     {
         private GDMENUCardManager.Core.Manager _ManagerInstance;
         public GDMENUCardManager.Core.Manager Manager { get { return _ManagerInstance; } }
@@ -78,12 +77,7 @@ namespace GDMENUCardManager
             set { _Filter = value; RaisePropertyChanged(); }
         }
 
-        private readonly List<FileDialogFilter> fileFilterList;
-
-
-        #region window controls
-        DataGrid dg1;
-        #endregion
+        private readonly List<FilePickerFileType> fileFilterList;
 
         public MainWindow()
         {
@@ -96,12 +90,11 @@ namespace GDMENUCardManager
             var compressedFileFormats = new string[] { ".7z", ".rar", ".zip" };
             _ManagerInstance = GDMENUCardManager.Core.Manager.CreateInstance(new DependencyManager(), compressedFileFormats);
             var fullList = Manager.supportedImageFormats.Concat(compressedFileFormats).ToArray();
-            fileFilterList = new List<FileDialogFilter>
+            fileFilterList = new List<FilePickerFileType>
             {
-                new FileDialogFilter
+                new FilePickerFileType($"Dreamcast Game ({string.Join("; ", fullList.Select(x => $"*{x}"))})")
                 {
-                    Name = $"Dreamcast Game ({string.Join("; ", fullList.Select(x => $"*{x}"))})",
-                    Extensions = fullList.Select(x => x.Substring(1)).ToList()
+                    Patterns = fullList.Select(x => $"*{x}").ToList()
                 }
             };
 
@@ -133,7 +126,6 @@ namespace GDMENUCardManager
         {
             AvaloniaXamlLoader.Load(this);
             this.AddHandler(DragDrop.DropEvent, WindowDrop);
-            dg1 = this.FindControl<DataGrid>("dg1");
         }
 
 
@@ -178,7 +170,7 @@ namespace GDMENUCardManager
             }
             catch (Exception ex)
             {
-                await MessageBoxManager.GetMessageBoxStandardWindow("Invalid Folders", $"Problem loading the following folder(s):\n\n{ex.Message}", icon: MessageBox.Avalonia.Enums.Icon.Warning).ShowDialog(this);
+                await MessageDialogWindow.ShowError(this, "Invalid Folders", $"Problem loading the following folder(s):\n\n{ex.Message}");
             }
             finally
             {
@@ -193,11 +185,11 @@ namespace GDMENUCardManager
             try
             {
                 if (await Manager.Save(TempFolder))
-                    await MessageBoxManager.GetMessageBoxStandardWindow("Message", "Done!").ShowDialog(this);
+                    await MessageDialogWindow.ShowInfo(this, "Message", "Done!");
             }
             catch (Exception ex)
             {
-                await MessageBoxManager.GetMessageBoxStandardWindow("Error", ex.Message, icon: MessageBox.Avalonia.Enums.Icon.Error).ShowDialog(this);
+                await MessageDialogWindow.ShowError(this, "Error", ex.Message);
             }
             finally
             {
@@ -211,14 +203,14 @@ namespace GDMENUCardManager
             if (Manager.sdPath == null)
                 return;
 
-            if (e.Data.Contains(DataFormats.FileNames))
+            if (e.Data.Contains(DataFormats.Files))
             {
                 IsBusy = true;
                 var invalid = new List<string>();
 
                 try
                 {
-                    foreach (var o in e.Data.GetFileNames())
+                    foreach (var o in e.Data.GetFiles().Select(x => x.Path.LocalPath))
                     {
                         try
                         {
@@ -231,7 +223,7 @@ namespace GDMENUCardManager
                     }
 
                     if (invalid.Any())
-                        await MessageBoxManager.GetMessageBoxStandardWindow("Ignored folders/files", string.Join(Environment.NewLine, invalid), icon: MessageBox.Avalonia.Enums.Icon.Error).ShowDialog(this);
+                        await MessageDialogWindow.ShowError(this, "Ignored folders/files", string.Join(Environment.NewLine, invalid));
                 }
                 catch (Exception)
                 {
@@ -254,7 +246,7 @@ namespace GDMENUCardManager
             if (Manager.debugEnabled)
             {
                 var list = DriveInfo.GetDrives().Where(x => x.IsReady).Select(x => $"{x.DriveType}; {x.DriveFormat}; {x.Name}").ToArray();
-                await MessageBoxManager.GetMessageBoxStandardWindow("Debug", string.Join(Environment.NewLine, list), icon: MessageBox.Avalonia.Enums.Icon.None).ShowDialog(this);
+                await MessageDialogWindow.ShowInfo(this, "Debug", string.Join(Environment.NewLine, list));
             }
             await new AboutWindow().ShowDialog(this);
             IsBusy = false;
@@ -262,14 +254,20 @@ namespace GDMENUCardManager
 
         private async void ButtonFolder_Click(object sender, RoutedEventArgs e)
         {
-            var folderDialog = new OpenFolderDialog { Title = "Select Temporary Folder" };
+            var storageProvider = TopLevel.GetTopLevel(this).StorageProvider;
 
+            IStorageFolder suggestedStartLocation = null;
             if (!string.IsNullOrEmpty(TempFolder))
-                folderDialog.Directory = TempFolder;
+                suggestedStartLocation = await storageProvider.TryGetFolderFromPathAsync(TempFolder);
 
-            var selectedFolder = await folderDialog.ShowAsync(this);
-            if (!string.IsNullOrEmpty(selectedFolder))
-                TempFolder = selectedFolder;
+            var folders = await storageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+            {
+                Title = "Select Temporary Folder",
+                SuggestedStartLocation = suggestedStartLocation
+            });
+
+            if (folders.Count > 0)
+                TempFolder = folders[0].Path.LocalPath;
         }
 
         private async void ButtonInfo_Click(object sender, RoutedEventArgs e)
@@ -287,7 +285,7 @@ namespace GDMENUCardManager
             }
             catch(Exception ex)
             {
-                await MessageBoxManager.GetMessageBoxStandardWindow("Error", ex.Message, icon: MessageBox.Avalonia.Enums.Icon.Error).ShowDialog(this);
+                await MessageDialogWindow.ShowError(this, "Error", ex.Message);
             }
             IsBusy = false;
         }
@@ -301,7 +299,7 @@ namespace GDMENUCardManager
             }
             catch (Exception ex)
             {
-                await MessageBoxManager.GetMessageBoxStandardWindow("Error", ex.Message, icon: MessageBox.Avalonia.Enums.Icon.Error).ShowDialog(this);
+                await MessageDialogWindow.ShowError(this, "Error", ex.Message);
             }
             IsBusy = false;
         }
@@ -320,11 +318,11 @@ namespace GDMENUCardManager
 
                 var count = await Manager.BatchRenameItems(w.NotOnCard, w.OnCard, w.FolderName, w.ParseTosec);
 
-                await MessageBoxManager.GetMessageBoxStandardWindow("Done", $"{count} item(s) renamed").ShowDialog(this);
+                await MessageDialogWindow.ShowInfo(this, "Done", $"{count} item(s) renamed");
             }
             catch (Exception ex)
             {
-                await MessageBoxManager.GetMessageBoxStandardWindow("Error", ex.Message, icon: MessageBox.Avalonia.Enums.Icon.Error).ShowDialog(this);
+                await MessageDialogWindow.ShowError(this, "Error", ex.Message);
             }
             finally
             {
@@ -345,7 +343,7 @@ namespace GDMENUCardManager
             catch (ProgressWindowClosedException) { }
             catch (Exception ex)
             {
-                await MessageBoxManager.GetMessageBoxStandardWindow("Error", ex.Message, icon: MessageBox.Avalonia.Enums.Icon.Error).ShowDialog(this);
+                await MessageDialogWindow.ShowError(this, "Error", ex.Message);
             }
             finally
             {
@@ -436,19 +434,10 @@ namespace GDMENUCardManager
             var menuitem = (MenuItem)sender;
             var item = (GdItem)menuitem.CommandParameter;
 
-            var result = await MessageBoxManager.GetMessageBoxInputWindow(new MessageBox.Avalonia.DTO.MessageBoxInputParams
-            {
-                ContentTitle = "Rename",
-                ContentHeader = "inform new name",
-                ContentMessage = "Name",
-                WatermarkText = item.Name,
-                ShowInCenter = true,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
-                ButtonDefinitions = new ButtonDefinition[] { new ButtonDefinition { Name = "Ok" }, new ButtonDefinition { Name = "Cancel" } },
-            }).ShowDialog(this);
+            var result = await InputDialogWindow.Show(this, "Rename", item.Name);
 
-            if (result?.Button == "Ok" && !string.IsNullOrWhiteSpace(result.Message))
-                item.Name = result.Message.Trim();
+            if (!string.IsNullOrWhiteSpace(result))
+                item.Name = result;
         }
 
         private void MenuItemRenameSentence_Click(object sender, RoutedEventArgs e)
@@ -486,7 +475,7 @@ namespace GDMENUCardManager
             }
             catch (Exception ex)
             {
-                await MessageBoxManager.GetMessageBoxStandardWindow("Error", ex.Message, icon: MessageBox.Avalonia.Enums.Icon.Error).ShowDialog(this);
+                await MessageDialogWindow.ShowError(this, "Error", ex.Message);
             }
             IsBusy = false;
         }
@@ -569,22 +558,22 @@ namespace GDMENUCardManager
 
         private async void ButtonAddGames_Click(object sender, RoutedEventArgs e)
         {
-            var fileDialog = new OpenFileDialog
+            var storageFiles = await TopLevel.GetTopLevel(this).StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
                 Title = "Select File(s)",
                 AllowMultiple = true,
-                Filters = fileFilterList
-            };
+                FileTypeFilter = fileFilterList
+            });
 
-            var files = await fileDialog.ShowAsync(this);
-            if (files != null && files.Any())
+            var files = storageFiles.Select(x => x.Path.LocalPath).ToArray();
+            if (files.Any())
             {
                 IsBusy = true;
-                
+
                 var invalid = await Manager.AddGames(files);
-                
+
                 if (invalid.Any())
-                    await MessageBoxManager.GetMessageBoxStandardWindow("Ignored folders/files", string.Join(Environment.NewLine, invalid), icon: MessageBox.Avalonia.Enums.Icon.Error).ShowDialog(this);
+                    await MessageDialogWindow.ShowError(this, "Ignored folders/files", string.Join(Environment.NewLine, invalid));
 
                 IsBusy = false;
             }

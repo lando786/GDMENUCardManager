@@ -1,0 +1,17 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="150"
+        x:Class="GDMENUCardManager.MessageDialogWindow"
+        Title="Message" Width="400" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="15">
+    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0 0 0 15"/>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+      <Button Content="Yes" Click="ButtonYes_Click" IsVisible="{Binding IsYesNo}" IsDefault="True" Margin="5 0" Padding="15 5"/>
+      <Button Content="No" Click="ButtonNo_Click" IsVisible="{Binding IsYesNo}" IsCancel="True" Margin="5 0" Padding="15 5"/>
+      <Button Content="OK" Click="ButtonOk_Click" IsVisible="{Binding !IsYesNo}" IsDefault="True" IsCancel="True" Margin="5 0" Padding="15 5"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

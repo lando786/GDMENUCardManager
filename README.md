@@ -61,18 +61,19 @@ On Linux version it's not possible to use drag-and-drop.
   #### Install dependencies
   ##### Runtime is required to run the application and dotnet is required to build the application.
 
-  - install .NET Runtime 6.0 from [here](https://dotnet.microsoft.com/download/dotnet/6.0/runtime)
+  - install .NET Runtime 8.0 from [here](https://dotnet.microsoft.com/download/dotnet/8.0/runtime) (any newer .NET runtime works too)
   - `brew install dotnet`
   #### Build
   ##### Navigate to the `src` folder and build the project using dotnet publish.
   ```bash
   $ cd src/
-  $ dotnet publish GDMENUCardManager.AvaloniaUI/GDMENUCardManager.AvaloniaUI.csproj -c Release
+  $ dotnet publish GDMENUCardManager.AvaloniaUI/GDMENUCardManager.AvaloniaUI.csproj -c Release -r osx-arm64
   ```
+  ##### Use `-r osx-x64` instead of `-r osx-arm64` on an Intel Mac.
   #### Run
   ##### Navigate to the publish folder and run the application.
   ```bash
-  $ cd GDMENUCardManager.AvaloniaUI/bin/Release/net6.0/publish/
+  $ cd GDMENUCardManager.AvaloniaUI/bin/Release/net8.0/osx-arm64/publish/
   $ ./GDMENUCardManager
   ```
 

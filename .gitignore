@@ -350,3 +350,6 @@ MigrationBackup/
 .ionide/
 BUILD.md
 .vscode/
+
+# macOS app bundle output (see macos.sh)
+/dist/
