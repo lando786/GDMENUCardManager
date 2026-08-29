@@ -1,6 +1,5 @@
 ﻿using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Dialogs;
 using System;
 
 namespace GDMENUCardManager
@@ -18,8 +17,6 @@ namespace GDMENUCardManager
         public static AppBuilder BuildAvaloniaApp()
             => AppBuilder.Configure<App>()
             .UsePlatformDetect()
-            //.UseManagedSystemDialogs()
-            //.UseManagedSystemDialogs<AppBuilder, MyCustomWindowType>();
             .LogToTrace();
         
     }

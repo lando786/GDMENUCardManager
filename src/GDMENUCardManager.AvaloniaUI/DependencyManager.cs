@@ -1,6 +1,4 @@
 ﻿using Avalonia.Controls;
-using MessageBox.Avalonia;
-using MessageBox.Avalonia.Enums;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -30,7 +28,7 @@ namespace GDMENUCardManager
 
         public async ValueTask<bool> ShowYesNoDialog(string caption, string text)
         {
-            return await MessageBoxManager.GetMessageBoxStandardWindow(caption, text, ButtonEnum.YesNo).ShowDialog(getMainWindow()) == ButtonResult.Yes;
+            return await MessageDialogWindow.ShowYesNo(getMainWindow(), caption, text);
         }
 
 
